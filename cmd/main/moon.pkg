@@ -1,0 +1,6 @@
+import {
+  "konka0812/moon-plate" @lib,
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")
