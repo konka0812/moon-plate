@@ -1,0 +1,12 @@
+import {
+  "konka0812/moon-plate" @lib,
+}
+
+options(
+  link: {
+    "js": {
+      "exports": [ "check_plate_json" ],
+      "format": "esm",
+    },
+  },
+)

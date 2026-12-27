@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>moon-plate · 车牌侦探！格式真假一眼看穿</title>
+<meta name="description" content="MoonBit 编写的中国机动车号牌格式校验库在线演示：判格式真假、查省份城市、区分燃油与新能源。">
+<style>
+:root{
+  --ink:#141414; --paper:#FFF8E1; --yellow:#FFD93D; --orange:#FF8A00;
+  --pink:#FF5D8F; --blue:#1E6FEB; --sky:#38BDF8; --green:#22C55E;
+  --red:#EF4444; --muted:#5B4A2F;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Noto Sans Mono CJK SC",monospace;
+  --sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--ink);font-family:var(--sans);line-height:1.55;
+  background:
+    radial-gradient(circle,rgba(30,111,235,.28) 2.2px,transparent 2.6px) 0 0/22px 22px,
+    repeating-linear-gradient(115deg,transparent 0 46px,rgba(255,255,255,.55) 46px 50px,transparent 50px 110px),
+    linear-gradient(180deg,#7DD3FC 0%,#BAE6FD 34%,#FEF08A 78%,#FFD93D 100%);
+  background-attachment:fixed;
+}
+main{max-width:640px;margin:0 auto;padding:20px 14px calc(36px + env(safe-area-inset-bottom))}
+
+/* ---------- 头图 ---------- */
+.hero{position:relative}
+.hero img{
+  display:block;width:100%;height:auto;border:4px solid var(--ink);
+  border-radius:26px;box-shadow:8px 8px 0 var(--ink);background:#BAE6FD;
+}
+.bubble{
+  position:absolute;top:-14px;right:6px;transform:rotate(5deg);
+  background:#fff;border:3px solid var(--ink);border-radius:999px;
+  padding:6px 14px;font-weight:900;font-size:15px;box-shadow:4px 4px 0 var(--ink);
+}
+.bubble::after{
+  content:"";position:absolute;left:26px;bottom:-12px;width:16px;height:16px;background:#fff;
+  border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg) skew(12deg,12deg);
+}
+
+/* ---------- 标题 ---------- */
+h1{
+  margin:22px 0 0;text-align:center;font-size:clamp(44px,13vw,68px);font-weight:900;
+  letter-spacing:1px;line-height:1.05;color:#fff;
+  -webkit-text-stroke:2px var(--ink);
+  text-shadow:3px 3px 0 var(--ink),6px 6px 0 var(--pink),9px 9px 0 rgba(20,20,20,.25);
+}
+h1 .dash{color:var(--yellow)}
+.tagline{
+  margin:14px auto 0;max-width:30em;text-align:center;font-weight:800;
+  font-size:clamp(16px,4.6vw,20px);
+  background:var(--paper);border:3px solid var(--ink);border-radius:999px;
+  padding:8px 16px;box-shadow:5px 5px 0 var(--ink);transform:rotate(-1deg);
+}
+
+/* ---------- 卡片 ---------- */
+.card{
+  background:var(--paper);border:4px solid var(--ink);border-radius:28px;
+  box-shadow:8px 8px 0 var(--ink);padding:20px 16px 22px;margin-top:24px;
+}
+label{display:block;font-size:16px;font-weight:900;margin-bottom:10px}
+label .zap{color:var(--orange)}
+input{
+  width:100%;min-height:64px;padding:10px 14px;font-family:var(--mono);
+  font-size:clamp(26px,8vw,34px);font-weight:900;letter-spacing:3px;text-transform:uppercase;
+  color:var(--ink);background:#fff;border:4px solid var(--ink);border-radius:18px;
+  outline:none;box-shadow:inset 0 -5px 0 rgba(20,20,20,.08),4px 4px 0 rgba(20,20,20,.85);
+  transition:transform .12s,box-shadow .12s;
+}
+input:focus{transform:translate(-1px,-1px);box-shadow:inset 0 -5px 0 rgba(20,20,20,.08),6px 6px 0 var(--blue)}
+input[aria-invalid="true"]{background:#FFF1F2}
+input[aria-invalid="true"]:focus{box-shadow:inset 0 -5px 0 rgba(20,20,20,.08),6px 6px 0 var(--red)}
+.hint{font-size:13px;font-weight:700;color:var(--muted);margin:10px 2px 0}
+
+.examples{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+button{
+  min-height:52px;padding:10px 6px;font-family:var(--mono);font-size:16px;font-weight:900;
+  cursor:pointer;color:var(--ink);border:3px solid var(--ink);border-radius:16px;
+  box-shadow:4px 4px 0 var(--ink);transition:transform .1s,box-shadow .1s;
+}
+button:nth-child(1){background:var(--yellow);transform:rotate(-.6deg)}
+button:nth-child(2){background:#86EFAC;transform:rotate(.6deg)}
+button:nth-child(3){background:#93C5FD;transform:rotate(.5deg)}
+button:nth-child(4){background:#FDA4AF;transform:rotate(-.5deg)}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+button:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+
+/* ---------- 拟物车牌 ---------- */
+.plate{
+  position:relative;margin-top:22px;border:4px solid var(--ink);border-radius:20px;
+  padding:20px 12px 16px;text-align:center;color:#fff;overflow:hidden;
+  background:linear-gradient(160deg,#3B82F6 0%,#1D4ED8 45%,#172F8F 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.65),inset 0 -10px 18px rgba(0,0,0,.35),6px 6px 0 var(--ink);
+}
+.plate::before{
+  content:"";position:absolute;inset:7px;border:2.5px solid rgba(255,255,255,.9);
+  border-radius:13px;pointer-events:none;
+}
+.plate::after{ /* 螺丝孔 */
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(circle 5px at 20px 20px,#E5E7EB 3.5px,#6B7280 4.5px,transparent 5.5px),
+    radial-gradient(circle 5px at calc(100% - 20px) 20px,#E5E7EB 3.5px,#6B7280 4.5px,transparent 5.5px),
+    radial-gradient(circle 5px at 20px calc(100% - 20px),#E5E7EB 3.5px,#6B7280 4.5px,transparent 5.5px),
+    radial-gradient(circle 5px at calc(100% - 20px) calc(100% - 20px),#E5E7EB 3.5px,#6B7280 4.5px,transparent 5.5px);
+}
+.plate.nev{
+  color:#052E16;
+  background:linear-gradient(160deg,#FFFFFF 0%,#DCFCE7 38%,#4ADE80 78%,#16A34A 100%);
+}
+.plate.nev::before{border-color:rgba(5,46,22,.75)}
+.plate.bad{
+  color:#3F3F46;
+  background:repeating-linear-gradient(45deg,#E4E4E7 0 18px,#D4D4D8 18px 36px);
+}
+.plate.bad::before{border-color:rgba(63,63,70,.6)}
+.plate .num{
+  position:relative;font-family:var(--mono);font-weight:900;letter-spacing:3px;
+  font-size:clamp(34px,10.5vw,50px);line-height:1.15;word-break:break-all;
+  text-shadow:2px 2px 0 rgba(0,0,0,.35);
+}
+.plate.nev .num{text-shadow:1.5px 1.5px 0 rgba(255,255,255,.8)}
+.plate.bad .num{text-shadow:none}
+.plate .cap{position:relative;font-size:14px;font-weight:800;opacity:.92;margin-top:4px}
+.stamp{
+  position:absolute;right:14px;bottom:12px;transform:rotate(-12deg) scale(1.6);
+  border:3.5px solid var(--red);color:var(--red);border-radius:10px;
+  font-weight:900;font-size:17px;padding:2px 10px;letter-spacing:2px;
+  background:rgba(255,255,255,.55);opacity:0;pointer-events:none;
+}
+.stamp.show{opacity:1;transform:rotate(-12deg) scale(1);transition:transform .16s ease-out,opacity .12s}
+
+/* ---------- 三态结果 ---------- */
+.verdict{
+  display:flex;align-items:center;gap:12px;margin-top:20px;
+  border:4px solid var(--ink);border-radius:20px;padding:14px 16px;
+  box-shadow:5px 5px 0 var(--ink);font-weight:900;
+}
+.verdict .icon{
+  flex:none;width:44px;height:44px;border:3px solid var(--ink);border-radius:50%;
+  display:grid;place-items:center;font-size:24px;background:#fff;box-shadow:3px 3px 0 var(--ink);
+}
+.verdict .big{font-size:clamp(19px,5.6vw,24px);line-height:1.25}
+.verdict .small{font-size:14px;font-weight:800;opacity:.88;margin-top:2px;word-break:break-all}
+.verdict.ok{background:linear-gradient(135deg,#86EFAC,#22C55E)}
+.verdict.no{background:linear-gradient(135deg,#FCA5A5,#EF4444);color:#fff}
+.verdict.no .icon{color:var(--red)}
+.verdict.idle{background:#E0F2FE}
+.note{
+  display:flex;gap:10px;margin-top:14px;background:#FEF3C7;
+  border:3px dashed var(--ink);border-radius:18px;padding:12px 14px;
+  font-size:14.5px;font-weight:800;line-height:1.6;
+}
+.note .bang{
+  flex:none;width:28px;height:28px;border:3px solid var(--ink);border-radius:50%;
+  background:var(--yellow);display:grid;place-items:center;font-weight:900;box-shadow:2.5px 2.5px 0 var(--ink);
+}
+
+dl{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:16px 0 0}
+dl>div{
+  background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 12px;
+  box-shadow:4px 4px 0 rgba(20,20,20,.85);
+}
+dl>div:nth-child(odd){transform:rotate(-.5deg)}
+dl>div:nth-child(even){transform:rotate(.5deg)}
+dt{font-size:12px;font-weight:900;color:var(--muted);letter-spacing:1px}
+dd{margin:2px 0 0;font-size:17px;font-weight:900;word-break:break-all}
+dd.mono{font-family:var(--mono)}
+
+/* ---------- 贴纸数据 / 页脚 ---------- */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px;text-align:center}
+.stats div{
+  border:3.5px solid var(--ink);border-radius:20px;padding:14px 4px 10px;
+  box-shadow:5px 5px 0 var(--ink);
+}
+.stats div:nth-child(1){background:var(--pink);color:#fff;transform:rotate(-1.5deg)}
+.stats div:nth-child(2){background:var(--yellow);transform:rotate(1deg)}
+.stats div:nth-child(3){background:var(--sky);color:#fff;transform:rotate(-1deg)}
+.stats b{display:block;font-family:var(--mono);font-size:26px;font-weight:900;line-height:1.1;
+  text-shadow:2px 2px 0 rgba(20,20,20,.35)}
+.stats span{font-size:13px;font-weight:900}
+footer{
+  margin-top:24px;background:var(--paper);border:3.5px solid var(--ink);border-radius:22px;
+  box-shadow:6px 6px 0 var(--ink);padding:16px;font-size:14px;font-weight:700;line-height:1.75;
+}
+footer p{margin:0 0 8px} footer p:last-child{margin:0}
+footer code{
+  font-family:var(--mono);background:var(--yellow);border:2px solid var(--ink);
+  padding:1px 7px;border-radius:8px;font-size:13px;word-break:break-all;
+}
+footer a{color:var(--blue);font-weight:900}
+@media (min-width:560px){
+  .examples{grid-template-columns:repeat(4,1fr)}
+  dl{grid-template-columns:repeat(3,1fr)}
+  main{padding-left:20px;padding-right:20px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <img src="assets/hero.webp" alt="侦探猫拿着放大镜检查蓝牌和绿牌的漫画厚涂插画" width="960" height="457">
+    <div class="bubble">侦探猫出动！</div>
+  </div>
+
+  <h1>moon<span class="dash">-</span>plate</h1>
+  <p class="tagline">车牌格式真假，一眼看穿！</p>
+
+  <section class="card" aria-label="号牌格式校验">
+    <label for="plate"><span class="zap">⚡</span> 输入车牌号，马上验！</label>
+    <input id="plate" value="豫A12345" autocomplete="off" autocapitalize="characters"
+           spellcheck="false" maxlength="12" aria-describedby="hint result">
+    <p class="hint" id="hint">实时校验 · 序号不用 I / O · 新能源小型 D/F 在第 3 位，大型在末位</p>
+    <div class="examples" role="group" aria-label="示例车牌">
+      <button type="button" data-v="豫A12345">豫A12345</button>
+      <button type="button" data-v="粤BD12345">粤BD12345</button>
+      <button type="button" data-v="豫A12345F">豫A12345F</button>
+      <button type="button" data-v="豫A1234I">豫A1234I</button>
+    </div>
+
+    <div class="plate" id="plateCard" aria-hidden="true">
+      <div class="num" id="plateNum">豫A·12345</div>
+      <div class="cap" id="plateCap">河南省郑州市 · 燃油车</div>
+      <div class="stamp" id="stamp">格式不对！</div>
+    </div>
+
+    <div id="result" aria-live="polite">
+      <div class="verdict ok" id="verdict">
+        <span class="icon" id="verdictIcon">✓</span>
+        <div>
+          <div class="big" id="verdictBig">格式合法！</div>
+          <div class="small" id="verdictSmall"></div>
+        </div>
+      </div>
+      <div class="note">
+        <span class="bang">!</span>
+        <span>只能判<b>格式</b>真假：格式对不等于真车牌。是不是真牌、套牌，得查交管数据库，本页不联网、查不了。</span>
+      </div>
+      <dl id="details"></dl>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="库覆盖范围">
+    <div><b>31</b><span>省份简称</span></div>
+    <div><b>200+</b><span>城市代号</span></div>
+    <div><b>12</b><span>组测试</span></div>
+  </section>
+
+  <footer>
+    <p>校验逻辑来自 MoonBit 库编译产物 <code>moon-plate.js</code>（<code>moon build --target js</code>），前端只负责展示，一份逻辑两处用。</p>
+    <p>开发者直接装库：<code>moon add konka0812/moon-plate</code><br>
+    命令行试：<code>moon run cmd/main -- 豫A12345</code></p>
+    <p>源码：<a href="https://github.com/konka0812/moon-plate">github.com/konka0812/moon-plate</a> · MIT 许可证</p>
+  </footer>
+</main>
+
+<script type="module">
+import { check_plate_json } from "./moon-plate.js";
+
+const input = document.getElementById("plate");
+const card = document.getElementById("plateCard");
+const num = document.getElementById("plateNum");
+const cap = document.getElementById("plateCap");
+const stamp = document.getElementById("stamp");
+const verdict = document.getElementById("verdict");
+const vIcon = document.getElementById("verdictIcon");
+const vBig = document.getElementById("verdictBig");
+const vSmall = document.getElementById("verdictSmall");
+const details = document.getElementById("details");
+
+function row(k, v, mono) {
+  const d = document.createElement("div");
+  const dt = document.createElement("dt"); dt.textContent = k;
+  const dd = document.createElement("dd"); dd.textContent = v || "—";
+  if (mono) dd.className = "mono";
+  d.append(dt, dd);
+  return d;
+}
+
+function render() {
+  const raw = input.value.trim();
+  const r = JSON.parse(check_plate_json(input.value));
+  const empty = raw === "";
+  input.setAttribute("aria-invalid", String(!empty && !r.valid));
+
+  card.className = "plate" + (r.valid ? (r.kind.startsWith("新能源") ? " nev" : "") : " bad");
+  num.textContent = r.valid ? r.formatted : (r.normalized || "？？？？？？？");
+  cap.textContent = r.valid
+    ? [r.province, r.city].filter(Boolean).join("") + " · " + r.kind
+    : (empty ? "等你输入车牌…" : "这格式，过不了关！");
+  stamp.classList.toggle("show", !empty && !r.valid);
+
+  if (empty) {
+    verdict.className = "verdict idle";
+    vIcon.textContent = "?";
+    vBig.textContent = "等你输入车牌…";
+    vSmall.textContent = "输完立刻判格式真假";
+    details.replaceChildren();
+  } else if (r.valid) {
+    verdict.className = "verdict ok";
+    vIcon.textContent = "✓";
+    vBig.textContent = "格式合法！";
+    vSmall.textContent = r.describe;
+    details.replaceChildren(
+      row("省份", r.province), row("城市", r.city), row("类型", r.kind),
+      row("归一化", r.normalized, true), row("序号", r.serial, true), row("脱敏", r.masked, true),
+    );
+  } else {
+    verdict.className = "verdict no";
+    vIcon.textContent = "✗";
+    vBig.textContent = "格式不合法！";
+    vSmall.textContent = r.message;
+    details.replaceChildren(
+      row("归一化", r.normalized, true), row("错在哪", r.message),
+    );
+  }
+}
+
+input.addEventListener("input", render);
+document.querySelectorAll(".examples button").forEach(b =>
+  b.addEventListener("click", () => { input.value = b.dataset.v; render(); }));
+render();
+</script>
+</body>
+</html>
