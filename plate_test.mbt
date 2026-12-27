@@ -36,3 +36,12 @@ test "invalid plates" {
   assert_false(@moon-plate.is_valid_plate("豫A1234O"))
   assert_eq(@moon-plate.format_plate("not a plate"), None)
 }
+
+///|
+test "normalize and format variants" {
+  assert_eq(@moon-plate.normalize_plate(" 豫a·12345 "), "豫A12345")
+  assert_eq(@moon-plate.format_plate("粤B d12345"), Some("粤B·D12345"))
+  assert_true(@moon-plate.is_valid_plate("沪A12345F"))
+  assert_false(@moon-plate.is_valid_plate("豫A12345D6"))
+  assert_false(@moon-plate.is_valid_plate("豫A1234567"))
+}

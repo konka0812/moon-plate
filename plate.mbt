@@ -4,7 +4,7 @@
 
 ///|
 #derive(Eq, Debug)
-pub enum PlateKind {
+pub(all) enum PlateKind {
   Fuel
   NewEnergySmall
   NewEnergyLarge
